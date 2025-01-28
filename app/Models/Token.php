@@ -1,0 +1,17 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Token extends Model
+{
+    protected $table = "token";
+    public $timestamps = false;
+    protected $primaryKey   = 'id';
+
+    protected $fillable = [
+        'nip',
+        'token',
+    ];
+}

@@ -1,0 +1,149 @@
+<div class="sidebar-wrapper" data-simplebar="true">
+    <div class="sidebar-header">
+        <div>
+            <img src="{{ asset('guest') }}/tribrata.png" class="logo-icon" alt="logo icon">
+        </div>
+        <div>
+            <h4 class="logo-text">SIAP KLU</h4>
+        </div>
+        <div class="toggle-icon ms-auto"><i class='bx bx-arrow-back'></i>
+        </div>
+    </div>
+
+    <!--navigation-->
+    <ul class="metismenu" id="menu">
+        <li class="{{ request()->is('dashboard') ? 'mm-active' : '' }}">
+            <a href="/dashboard">
+                <div class="parent-icon"><i class='bx bx-home-alt'></i>
+                </div>
+                <div class="menu-title">Dashboard</div>
+            </a>
+        </li>
+        @if(Auth::user()->isAdmin=='admin')
+            <li class="menu-label">GAJI & POTONGAN</li>
+            <li class="{{ request()->is('anggota*') ? 'mm-active' : '' }}">
+                <a href="/anggota">
+                    <div class="parent-icon"><i class='bx bx-user'></i>
+                    </div>
+                    <div class="menu-title">Gaji</div>
+                </a>
+            </li>
+            <li class="{{ request()->is('potGaji*') ? 'mm-active' : '' }}">
+                <a href="/potGaji">
+                    <div class="parent-icon"><i class='lni lni-files'></i>
+                    </div>
+                    <div class="menu-title">Jenis Potongan Gaji</div>
+                </a>
+            </li>
+            <li class="{{ request()->is('potongan*') ? 'mm-active' : '' }}">
+                <a href="/potongan">
+                    <div class="parent-icon"><i class='lni lni-cut'></i>
+                    </div>
+                    <div class="menu-title">Input Potongan Gaji</div>
+                </a>
+            </li>
+            <li class="{{ request()->is('unduhgaji*') ? 'mm-active' : '' }}">
+                <a href="/unduhgaji">
+                    <div class="parent-icon"><i class='lni lni-download'></i>
+                    </div>
+                    <div class="menu-title">Unduh Gaji Komulatif PDF</div>
+                </a>
+            </li>
+            <li class="{{ request()->is('unduhpotongangaji*') ? 'mm-active' : '' }}">
+                <a href="/unduhpotongangaji">
+                    <div class="parent-icon"><i class='lni lni-download'></i>
+                    </div>
+                    <div class="menu-title">Unduh Pot Gaji Komulatif Excel</div>
+                </a>
+            </li>
+            <li class="menu-label">TUNKIN & POTONGAN</li>
+            <li class="{{ request()->is('tunkin*') ? 'mm-active' : '' }}">
+                <a href="/tunkin">
+                    <div class="parent-icon"><i class='bx bx-money'></i>
+                    </div>
+                    <div class="menu-title">Tunkin</div>
+                </a>
+            </li>
+            <li class="{{ request()->is('potTunkin*') ? 'mm-active' : '' }}">
+                <a href="/potTunkin">
+                    <div class="parent-icon"><i class='lni lni-files'></i>
+                    </div>
+                    <div class="menu-title">Jenis Potongan Tunkin</div>
+                </a>
+            </li>
+            <li class="{{ request()->is('tunpot*') ? 'mm-active' : '' }}">
+                <a href="/tunpot">
+                    <div class="parent-icon"><i class='lni lni-cut'></i>
+                    </div>
+                    <div class="menu-title">Input Potongan Tunkin</div>
+                </a>
+            </li>
+            <li class="{{ request()->is('unduhtunkin*') ? 'mm-active' : '' }}">
+                <a href="/unduhtunkin">
+                    <div class="parent-icon"><i class='lni lni-download'></i>
+                    </div>
+                    <div class="menu-title">Unduh Tunkin Komulatif PDF</div>
+                </a>
+            </li>
+            <li class="{{ request()->is('unduhpotongan*') ? 'mm-active' : '' }}">
+                <a href="/unduhpotongan">
+                    <div class="parent-icon"><i class='lni lni-download'></i>
+                    </div>
+                    <div class="menu-title">Unduh Pot Tunkin Komulatif Excel</div>
+                </a>
+            </li>
+        @endif
+
+        <li class="menu-label">KEUANGAN</li>
+        <li class="{{ request()->is('realisasi*') ? 'mm-active' : '' }}">
+            <a href="/realisasii">
+                <div class="parent-icon"><i class='bx bx-checkbox-checked'></i>
+                </div>
+                <div class="menu-title">RPD dan Realisasi</div>
+            </a>
+        </li>
+        <li class="{{ request()->is('bukukas*') ? 'mm-active' : '' }}">
+            <a href="/bukukas">
+                <div class="parent-icon"><i class='lni lni-notepad'></i>
+                </div>
+                <div class="menu-title">Buku Kas</div>
+            </a>
+        </li>
+
+        <li class="menu-label">BERITA & PENGUMUMAN</li>
+        <li class="{{ request()->is('/blogs','blogs/create') ? 'mm-active' : '' }}">
+            <a href="/blogs">
+                <div class="parent-icon"><i class='bx bx-news'></i>
+                </div>
+                <div class="menu-title">Berita</div>
+            </a>
+        </li>
+        <li class="{{ request()->is('pengumuman','blogs/create') ? 'mm-active' : '' }}">
+            <a href="/pengumumans">
+                <div class="parent-icon"><i class='lni lni-bullhorn'></i>
+                </div>
+                <div class="menu-title">Pengumuman</div>
+            </a>
+        </li>
+
+        @if(Auth::user()->isAdmin=='admin')
+            <li class="menu-label">SETTING</li>
+            <li class="{{ request()->is('pangkat*') ? 'mm-active' : '' }}">
+                <a href="/pangkat">
+                    <div class="parent-icon"><i class='bx bx-star'></i>
+                    </div>
+                    <div class="menu-title">Pangkat</div>
+                </a>
+            </li>
+            <li class="{{ request()->is('users*') ? 'mm-active' : '' }}">
+                <a href="/users">
+                    <div class="parent-icon"><i class='bx bx-key'></i>
+                    </div>
+                    <div class="menu-title">Menejemen User</div>
+                </a>
+            </li>
+
+        @endif
+    </ul>
+    <!--end navigation-->
+</div>
