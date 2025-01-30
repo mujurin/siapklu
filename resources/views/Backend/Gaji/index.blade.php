@@ -127,7 +127,7 @@
                             <td>{{ $loop->iteration }}</td>
                             <td><strong>{{$val->nmpeg}}</strong><br>
                             <small>NRP : <strong>{{$val->nip}}</strong></small><br>
-                            <small>Pangkat : <strong>{{$val->pangkat->pangkat}}</strong></small>
+                            <small>Pangkat : <strong>{{($val->pangkat == null ? '--' : $val->pangkat->pangkat)}}</strong></small>
                             </td>
                             <td>{{$val->npwp}}</td>
                             <td>{{$val->nm_bank}}<br>
