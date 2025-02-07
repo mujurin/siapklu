@@ -93,7 +93,7 @@
                                 @if($dataBlog->bagian == null)
                                     <td>: Admin Polres</td>
                                 @else
-                                    <td>: {{ $dataBlog->bagian->name }}</td>
+                                    <td>: {{ $dataBlog->bagian->nama }}</td>
                                 @endif
 
                             </tr>

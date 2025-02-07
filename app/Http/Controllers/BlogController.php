@@ -31,7 +31,7 @@ class BlogController extends Controller
             $data = Blog::where('id_bagian', $bagian)
                 ->where('type', 'Berita')->orderBy('id', 'desc')->limit(100)->get();
         }
-
+        
         return view('Backend.blogs.Index', [
             'title' => 'Berita',
             'blogs' => $data,
@@ -109,7 +109,7 @@ class BlogController extends Controller
         $data = Blog::with('bagian')
             ->where('id', $id)
             ->first();
-        
+ 
         return view('Backend.blogs.showNews', [
             'title' => 'Detail Berita',
             'dataBlog' => $data,

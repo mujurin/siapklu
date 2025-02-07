@@ -26,7 +26,7 @@ class PotonganController extends Controller
             ->orderBy('id', 'desc')
             ->get();
 
-        $dataJlhPot = Potongan::selectRaw('sum(jumlah) as total, bulan, tahun')
+        $dataJlhPot = Potongan::selectRaw('sum(jumlah) as total, bulan, tahun')->where('tahun', $year)
             ->groupBy('bulan', 'tahun')->orderBy('id', 'asc')->get();
 
 

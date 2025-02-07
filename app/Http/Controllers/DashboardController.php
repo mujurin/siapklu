@@ -18,7 +18,8 @@ class DashboardController extends Controller
     public function index(){
 
         $month = Carbon::now()->format('n');
-        $year = Carbon::now()->year;
+        // $year = Carbon::now()->year;
+        $year = 2024;
 
         // $anggotaReset = Anggota::all();
         
@@ -55,15 +56,16 @@ class DashboardController extends Controller
         } else {
             $semua = Realisasi::where('id', '!=', $bagian)->get();
         }
-
+        
         $labelRealisasi = array();
         $dataRealisasi = array();
 
         foreach($semua as $val) {
             $labelRealisasi[] = strtoupper($val->nama);
-            $dataRealisasi[] = ($val->realisasi == 0 ? 0 : number_format(($val->realisasi/$val->anggaran)*100, 2));
+            $realisasi = ($val->realisasi/$val->anggaran)*100;
+            $dataRealisasi[] = ($val->realisasi == 0 ? 0 : number_format(($realisasi > 100 ? 0 : $realisasi), 2));
         }
-
+        
         return view('Backend.Dashboard.index',[
             'currentMonth' => $month,
             'currentYear' => $year,

@@ -25,7 +25,7 @@ class PotonganTunkinController extends Controller
 
         $jenisPot = PotonganKat::orderBy('id', 'desc')->get();
 
-        $dataJlhPot = PotonganTunkin::selectRaw('sum(jumlah) as total, bulan, tahun')
+        $dataJlhPot = PotonganTunkin::selectRaw('sum(jumlah) as total, bulan, tahun')->where('tahun', $year)
             ->groupBy('bulan', 'tahun')->orderBy('bulan', 'asc')->get();
 
         return view('Backend.Potongan_tunkin.index', [

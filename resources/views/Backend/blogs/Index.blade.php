@@ -69,9 +69,7 @@
                         <thead>
                         <tr>
                             <th>No</th>
-                            @if($bagian == 0)
-                                <th>Sumber</th>
-                            @endif
+                            <!-- <th>Sumber</th> -->
                             <th>Judul</th>
                             <th>Tipe</th>
                             <th>Tanggal</th>
@@ -82,11 +80,11 @@
                         @foreach ($blogs as $blog )
                             <tr>
                                 <td>{{ $loop->iteration }}</td>
-                                @if($bagian == 0)
+                                <!-- @if($bagian == '0')
                                     <td>Admin Polres</td>
                                 @else
                                     <td>{{$blog->bagian->nama}}</td>
-                                @endif
+                                @endif -->
                                 <td>
                                     <a href=" {{ route('blogs.show',$blog->slug)}}" style="text-decoration: none">
                                         {{ limitStripTags($blog->title) }}

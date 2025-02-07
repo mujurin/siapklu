@@ -22,7 +22,8 @@ class RealisasiController extends Controller
         $bagian = Auth::user()->bagian;
         $isAdmin = Auth::user()->isAdmin;
         $namaBagian = Auth::user()->name;
-        $year = Carbon::now()->year;
+        // $year = Carbon::now()->year;
+        $year = 2024;
         $data = [];
         $semua = [];
 
@@ -30,11 +31,10 @@ class RealisasiController extends Controller
             $totalAnggaran = Realisasi::sum('anggaran');
             $semua = Realisasi::where('tahun', $year)->get();
         } else {
-            $totalAnggaran = Realisasi::where('id', $bagian)->sum('anggaran');
-            $semua = Realisasi::where('id', '!=', $bagian)->get();
-            $data = Realisasi::where('id', $bagian)->get();
+            $totalAnggaran = Realisasi::where('id', $bagian)->where('tahun', $year)->sum('anggaran');
+            $semua = Realisasi::where('id', '!=', $bagian)->where('tahun', $year)->get();
+            $data = Realisasi::where('id', $bagian)->where('tahun', $year)->get();
         }
-
         
         return view('Backend.Realisasi.index', [
             'totAnggaran' => $totalAnggaran,
@@ -49,7 +49,8 @@ class RealisasiController extends Controller
 
     public function rincian($id)
     {
-        $year = Carbon::now()->year;
+        // $year = Carbon::now()->year;
+        $year = 2024;
         $bagian = Auth::user()->bagian;
         $data = Realisasi::with('kegiatan.kegiatanSub')
             ->where('id', $id)
