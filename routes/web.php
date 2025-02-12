@@ -105,6 +105,7 @@ Route::prefix('/')->group(function () {
         Route::post('/importRealisasiDetail/{id}', [RealisasiController::class, 'importRealisasiDetail']);
         Route::post('/editRealisasiDetail/{id}', [RealisasiController::class, 'editRealisasiDetail']);
         Route::delete('/realisasi/delete/{id}', [RealisasiController::class, 'deleteRealisasi']);
+        Route::post('/copyRealisasiTahunBaru/{tahun}', [RealisasiController::class, 'copyRealisasiTahunBaru']);
 
         //BERITA & PENGUMUMAN
         Route::get('/pengumumans', [BlogController::class,'pengumuman']);

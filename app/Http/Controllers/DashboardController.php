@@ -18,8 +18,8 @@ class DashboardController extends Controller
     public function index(){
 
         $month = Carbon::now()->format('n');
-        // $year = Carbon::now()->year;
-        $year = 2024;
+        $year = Carbon::now()->year;
+        // $year = 2024;
 
         // $anggotaReset = Anggota::all();
         
@@ -62,7 +62,7 @@ class DashboardController extends Controller
 
         foreach($semua as $val) {
             $labelRealisasi[] = strtoupper($val->nama);
-            $realisasi = ($val->realisasi/$val->anggaran)*100;
+            $realisasi = ($val->realisasi == 0 ? 0 : ($val->realisasi/$val->anggaran)*100);
             $dataRealisasi[] = ($val->realisasi == 0 ? 0 : number_format(($realisasi > 100 ? 0 : $realisasi), 2));
         }
         

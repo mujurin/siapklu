@@ -16,16 +16,16 @@ class Realisasi extends Model
 
     public function user()
     {
-        return $this->hasOne('App\Models\User', 'bagian', 'id');
+        return $this->hasOne('App\Models\User', 'bagian', 'id_bag');
     }
 
     public function kegiatan()
     {
-        return $this->hasMany('App\Models\Kegiatan', 'id_realisasi', 'id');
+        return $this->hasMany('App\Models\Kegiatan', 'id_realisasi', 'id_bag');
     }
 
     public function realisasiDetail()
     {
-        return $this->hasMany('App\Models\RealisasiDetail', 'id_realisasi', 'id');
+        return $this->hasMany('App\Models\RealisasiDetail', 'id_realisasi', 'id_bag');
     }
 }

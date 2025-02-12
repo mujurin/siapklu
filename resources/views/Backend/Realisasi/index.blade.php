@@ -101,8 +101,11 @@
                 @if(count($semua) == 0)
                 <div class="ms-auto">
                     <div class="input-group mb-3">
-                        <a href="" class="btn btn-sm btn-primary">Buka RPD dan Realisasi Baru <i class="lni lni-files"></i>
-                        </a>
+                        <form action="/copyRealisasiTahunBaru/{{date('Y')}}" method="post">
+                            @csrf
+                            <button type="submit" class="btn btn-sm btn-primary">Buka RPD dan Realisasi Baru <i class="lni lni-files"></i>
+                            </button>
+                        </form>
                     </div>
                 </div>
                 @endif
@@ -130,7 +133,7 @@
                             <td>Rp. {{price_format($val->realisasi)}}</td>
                             <td>{{($val->realisasi == 0 ? 0 : number_format(($val->realisasi/$val->anggaran)*100, 2))}}%</td>
                             <td>
-                                <a href="/realisasi/rincian/{{$val->id}}" class="btn btn-info btn-sm text-white"
+                                <a href="/realisasi/rincian/{{$val->id_bag}}" class="btn btn-info btn-sm text-white"
                                    title="Rincian Realisasi">
                                     <i class="lni lni-list"></i>
                                 </a>

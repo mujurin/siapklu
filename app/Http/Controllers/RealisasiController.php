@@ -22,8 +22,8 @@ class RealisasiController extends Controller
         $bagian = Auth::user()->bagian;
         $isAdmin = Auth::user()->isAdmin;
         $namaBagian = Auth::user()->name;
-        // $year = Carbon::now()->year;
-        $year = 2024;
+        $year = Carbon::now()->year;
+        // $year = 2024;
         $data = [];
         $semua = [];
 
@@ -49,14 +49,16 @@ class RealisasiController extends Controller
 
     public function rincian($id)
     {
-        // $year = Carbon::now()->year;
-        $year = 2024;
+        $year = Carbon::now()->year;
+        // $year = 2024;
         $bagian = Auth::user()->bagian;
-        $data = Realisasi::with('kegiatan.kegiatanSub')
-            ->where('id', $id)
-            ->where('tahun', $year)
-            ->first();
-    //    dd($data);
+        $data = Realisasi::with(['kegiatan' => function ($query) use ($year) {
+            $query->where('tahun', $year);
+        }, 'kegiatan.kegiatanSub'])
+        ->where('id_bag', $id)
+        ->where('tahun', $year)
+        ->first();
+
         $month = Carbon::now()->format('n');
         $monthToWord = date('F', mktime(0, 0, 0, $month, 1));
 
@@ -182,6 +184,24 @@ class RealisasiController extends Controller
             return back()->with('error', 'Data gagal dihapus, karena gagal potong pagu realisasi');
         }
 
+    }
+
+    public function copyRealisasiTahunBaru($tahun) {
+        $data = Realisasi::where('tahun', $tahun)->get();
+        if(count($data) > 0) {
+            return back()->with('error', 'Data tahun ini sudah ada');
+        } else {
+            $pramTahun = $tahun-1;
+            $copy = Realisasi::where('tahun', $pramTahun)->get();
+            foreach ($copy as $data) {
+                $newData = $data->replicate(); // Salin data
+                $newData->tahun = Carbon::now()->year;
+                $newData->anggaran = 0;
+                $newData->realisasi = 0;
+                $newData->save(); // Simpan data baru
+            }
+            return back()->with('success', 'Data berhasil dicopy');
+        }
     }
 
 
