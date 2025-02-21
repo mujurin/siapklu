@@ -16,6 +16,11 @@
             buttons: ['copy', 'excel', 'pdf', 'print']
         });
 
+        var table = $('#example5').DataTable({
+            lengthChange: false,
+            // scrollX: true,
+        });
+
         table.buttons().container()
             .appendTo('#example2_wrapper .col-md-6:eq(0)');
     });

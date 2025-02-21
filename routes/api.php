@@ -35,4 +35,8 @@ Route::group(['namespace' => 'App\Http\Controllers\Api'], function ($app) {
     //Buku kas
     $app->get("/bukukas_by_bulan", "BukuKasController@getBukuKasByBulan");
     $app->post("/rincian_bukukas", "BukuKasController@detailBukuKas");
+
+    //pinjaman
+    $app->post("/addPermohonan","PeminjamanController@store");
+    $app->post("/pinjaman","PeminjamanController@index");
 });

@@ -102,13 +102,13 @@
                 <div class="menu-title">RPD dan Realisasi</div>
             </a>
         </li>
-        <li class="{{ request()->is('bukukas*') ? 'mm-active' : '' }}">
+        <!-- <li class="{{ request()->is('bukukas*') ? 'mm-active' : '' }}">
             <a href="/bukukas">
                 <div class="parent-icon"><i class='lni lni-notepad'></i>
                 </div>
                 <div class="menu-title">Buku Kas</div>
             </a>
-        </li>
+        </li> -->
 
         <li class="menu-label">BERITA & PENGUMUMAN</li>
         <li class="{{ request()->is('/blogs','blogs/create') ? 'mm-active' : '' }}">
@@ -125,6 +125,48 @@
                 <div class="menu-title">Pengumuman</div>
             </a>
         </li>
+
+        <!-- koprasi -->
+        @if(Auth::user()->isAdmin=='admin')
+        <li class="menu-label">Pinjaman Koprasi</li>
+        <li class="{{ request()->is('daftarpinjaman') ? 'mm-active' : '' }}">
+            <a href="/daftarPermohonan">
+                <div class="parent-icon"><i class='bx bx-list-ul'></i>
+                </div>
+                <div class="menu-title">Antrian Permintaan Pinjaman</div>
+            </a>
+        </li>
+        <li class="{{ request()->is('users*') ? 'mm-active' : '' }}">
+            <a href="/daftarPinjaman">
+                <div class="parent-icon"><i class='bx bx-check-circle'></i>
+                </div>
+                <div class="menu-title">Daftar Pinjaman Anggota</div>
+            </a>
+        </li>
+        <li class="menu-label">Inventaris Barang Koprasi</li>
+        <li class="{{ request()->is('daftarBarang') ? 'mm-active' : '' }}">
+            <a href="{{route('barangKoprasi.index')}}">
+                <div class="parent-icon"><i class='bx bx-spreadsheet'></i>
+                </div>
+                <div class="menu-title">Daftar Barang</div>
+            </a>
+        </li>
+        <li class="{{ request()->is('keluarMasukBarang') ? 'mm-active' : '' }}">
+            <a href="{{route('transaksiKoprasi.index')}}">
+                <div class="parent-icon"><i class='bx bx-calculator'></i>
+                </div>
+                <div class="menu-title">Transaksi Barang</div>
+            </a>
+        </li>
+        <li class="menu-label">Rekap</li>
+        <li class="{{ request()->is('pangkat*') ? 'mm-active' : '' }}">
+            <a href="{{route('koprasi.rekap')}}">
+                <div class="parent-icon"><i class='bx bxs-file-blank'></i>
+                </div>
+                <div class="menu-title">Rekapitulasi keuangan Koprasi</div>
+            </a>
+        </li>
+        @endif
 
         @if(Auth::user()->isAdmin=='admin')
             <li class="menu-label">SETTING</li>

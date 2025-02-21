@@ -11,6 +11,10 @@ use App\Http\Controllers\BlogController;
 use App\Http\Controllers\TunkinController;
 use App\Http\Controllers\PotonganTunkinController;
 use App\Http\Controllers\BukuKasController;
+use App\Http\Controllers\PinjamanController;
+use App\Http\Controllers\RekapController;
+use App\Http\Controllers\TransaksiKoprasiController;
+use App\Http\Controllers\BarangKoprasiController;
 
 
 /*
@@ -106,6 +110,18 @@ Route::prefix('/')->group(function () {
         Route::post('/editRealisasiDetail/{id}', [RealisasiController::class, 'editRealisasiDetail']);
         Route::delete('/realisasi/delete/{id}', [RealisasiController::class, 'deleteRealisasi']);
         Route::post('/copyRealisasiTahunBaru/{tahun}', [RealisasiController::class, 'copyRealisasiTahunBaru']);
+
+        //KOPRASI
+        Route::get('/daftarPermohonan',[PinjamanController::class,'daftarPermohonanPinjaman'])->name('permohonan.index');
+        Route::get('/daftarPinjaman',[PinjamanController::class,'daftarPinjaman']);
+        Route::get('/rekap',[RekapController::class,'index'])->name('koprasi.rekap');
+        Route::get('/pinjaman/permohonan/detail/{id}',[PinjamanController::class,'show'])->name('permohonan.detailPermohonan');
+        Route::post('/pinjaman/permohonan/acc/{id}',[PinjamanController::class,'acc'])->name('permohonan.acc');
+        Route::get('/pinjaman/setor',[PinjamanController::class,'setor']);
+        Route::get('/pinjaman/peminjaman/riwayat/{id}',[PinjamanController::class,'riwayatAngsuran'])->name('peminjaman.riwayat');
+        Route::resource('barangKoprasi', BarangKoprasiController::class);
+        Route::resource('transaksiKoprasi', TransaksiKoprasiController::class);
+        Route::put('barangKoprasi/{id}/update2/', [BarangKoprasiController::class,'update2'])->name('barangKoprasi.update2');
 
         //BERITA & PENGUMUMAN
         Route::get('/pengumumans', [BlogController::class,'pengumuman']);
