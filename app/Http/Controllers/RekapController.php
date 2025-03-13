@@ -4,11 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\ItemTransaksiBarang;
 use App\Models\Pinjaman;
+use App\Models\Barang;
 use App\Models\TransaksiBarang;
 use App\Models\Angsuran;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use App\Models\LogPinjaman;
+use App\Models\Mutasi;
+use App\Models\Saldo;
 
 class RekapController extends Controller
 {
@@ -44,16 +47,32 @@ class RekapController extends Controller
                 }
         }
 
-        //debit 
-        $dataDebit = LogPinjaman::with('peminjaman.Anggota')->get();
-        // dd($dataDebit);
+        $saldo = Saldo::first()->saldo;
 
-        //kredit = 
-        $dataKredit = Angsuran::with('pinjaman.Anggota')->get();
-        $dataKredit2 = TransaksiBarang::with('itemTransaksi')->get();
-        foreach($dataKredit2 as $key => $value){
-            dd($value->itemTransaksi);
-        }
+        //debit 
+        $dataDebit = Mutasi::where('status','keluar')
+        ->whereMonth('created_at', $bulanIni)
+        ->whereYear('created_at', $tahunIni)
+        ->latest()->get();
+        
+        $dataKredit = Mutasi::where('status','masuk')
+        ->whereMonth('created_at', $bulanIni)
+        ->whereYear('created_at', $tahunIni)
+        ->latest()->get();
+
+        //hitung debit bulan ini
+        $debitBulanIni = Mutasi::where('status','keluar')
+        ->whereMonth('created_at', $bulanIni)
+        ->whereYear('created_at', $tahunIni)
+        ->sum('jumlah');
+
+        //hitung kredit bulan ini
+        $kreditBulanIni = Mutasi::where('status','masuk')
+        ->whereMonth('created_at', $bulanIni)
+        ->whereYear('created_at', $tahunIni)
+        ->sum('jumlah');
+        
+
         return view('Backend.koprasi.report.rekap',[
             "namaBulan"=>$namaBulan,
             'dataGab'=>$dataGabungan2,
@@ -61,8 +80,42 @@ class RekapController extends Controller
             'acc'=>$pinjaman,
             "totalPenjualan"=>formatRupiah($penjualan),
             "totalItem"=>$itemTerjual,
+            "saldo"=>$saldo,
             "dataDebit"=>$dataDebit,
-            "dataKredit"=>$dataKredit
+            "dataKredit"=>$dataKredit,
+            "debitBulanIni"=>$debitBulanIni,
+            "kreditBulanIni"=>$kreditBulanIni
         ]);
+    }
+
+    public function storeMutasi(Request $request)
+    {
+        // Validasi input
+        $request->validate([
+            'status' => 'required|in:masuk,keluar',
+            'jumlah' => 'required|min:1',
+            'keterangan' => 'nullable|string'
+        ]);
+
+        $jumlahNominal=str_replace(".", "", $request->jumlah);
+
+        // Simpan data ke database
+        $simpan = Mutasi::create([
+            'status' => $request->status,
+            'jumlah' => $jumlahNominal,
+            'keterangan' => 'Input admin : '.$request->keterangan,
+        ]);
+
+        if ($simpan) {
+            $saldo = Saldo::findOrFail(1);
+            if ($request->status == 'masuk') {
+                $saldo->saldo += $jumlahNominal;
+            } else {
+                $saldo->saldo -= $jumlahNominal;
+            }
+            $saldo->save();
+        }
+
+        return back()->with('success', 'Mutasi berhasil ditambahkan!');
     }
 }

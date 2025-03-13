@@ -45,6 +45,27 @@
         </div>
     @endif
 
+    <div class="row d-flex justify-content-end">
+        <div class="col-md-5">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <b><h5>DIPA {{date('Y')}}</h5></b>
+                            <p class="text-start pt-2">
+                            <span class="fs-4 fw-bold text-primary">Rp. {{price_format($pagu)}}</span>
+                            </p>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-center">
+                                <i class="lni lni-coin fs-1"></i>
+                        </div>
+                    </div>
+                    <span class="mt-2 fs-6">Keseluruhan pagu yang dikelola</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
     @if($isAdmin !== 'admin' && $bagian > 0)
         <div class="card">
             <div class="card-header">
@@ -79,7 +100,7 @@
                                 <td>Rp. {{price_format($val->realisasi)}}</td>
                                 <td>{{($val->realisasi == 0 ? 0 : number_format(($val->realisasi/$val->anggaran)*100, 2))}}%</td>
                                 <td>
-                                    <a href="/realisasi/rincian/{{$val->id}}" class="btn btn-info btn-sm text-white"
+                                    <a href="/realisasi/rincian/{{$val->id_bag}}" class="btn btn-info btn-sm text-white"
                                        title="Rincian Realisasi">
                                         <i class="lni lni-list"></i>
                                     </a>

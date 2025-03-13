@@ -23,7 +23,6 @@ class RealisasiController extends Controller
         $isAdmin = Auth::user()->isAdmin;
         $namaBagian = Auth::user()->name;
         $year = Carbon::now()->year;
-        // $year = 2024;
         $data = [];
         $semua = [];
 
@@ -31,10 +30,12 @@ class RealisasiController extends Controller
             $totalAnggaran = Realisasi::sum('anggaran');
             $semua = Realisasi::where('tahun', $year)->get();
         } else {
-            $totalAnggaran = Realisasi::where('id', $bagian)->where('tahun', $year)->sum('anggaran');
-            $semua = Realisasi::where('id', '!=', $bagian)->where('tahun', $year)->get();
-            $data = Realisasi::where('id', $bagian)->where('tahun', $year)->get();
+            $totalAnggaran = Realisasi::where('id_bag', $bagian)->where('tahun', $year)->sum('anggaran');
+            $semua = Realisasi::where('id_bag', '!=', $bagian)->where('tahun', $year)->get();
+            $data = Realisasi::where('id_bag', $bagian)->where('tahun', $year)->get();
         }
+
+        $pagu = Realisasi::sum('anggaran');
         
         return view('Backend.Realisasi.index', [
             'totAnggaran' => $totalAnggaran,
@@ -43,29 +44,29 @@ class RealisasiController extends Controller
             'isAdmin' => $isAdmin,
             'bagian' => $bagian,
             'namaBagian' => $namaBagian,
+            'pagu' => $pagu
         ]);
 
     }
 
-    public function rincian($id)
+    public function rincian($id_bag)
     {
         $year = Carbon::now()->year;
-        // $year = 2024;
         $bagian = Auth::user()->bagian;
         $data = Realisasi::with(['kegiatan' => function ($query) use ($year) {
             $query->where('tahun', $year);
         }, 'kegiatan.kegiatanSub'])
-        ->where('id_bag', $id)
+        ->where('id_bag', $id_bag)
         ->where('tahun', $year)
         ->first();
 
         $month = Carbon::now()->format('n');
         $monthToWord = date('F', mktime(0, 0, 0, $month, 1));
 
-        $detailRealisasi = RealisasiDetail::where('id_realisasi', $id)->where('tahun', $year)->get();
+        $detailRealisasi = RealisasiDetail::where('id_realisasi', $id_bag)->where('tahun', $year)->get();
 
         return view('Backend.Realisasi.rincian', [
-            'id' => $id,
+            'id' => $id_bag,
             'data' => $data,
             'dataDetail' => $detailRealisasi,
             'bagian' => $bagian,
@@ -85,8 +86,9 @@ class RealisasiController extends Controller
             $cek = Kegiatan::select(DB::raw('SUM(kegiatan_sub.pagu) As anggaran'))
                 ->join('kegiatan_sub', 'kegiatan.id', 'kegiatan_sub.id_kegiatan')
                 ->where('kegiatan.id_realisasi', $bagian)
+                ->where('kegiatan.tahun', Carbon::now()->year)
                 ->first();
-            $update = Realisasi::where('id', $bagian)->first();
+            $update = Realisasi::where('id_bag', $bagian)->where('tahun', Carbon::now()->year)->first();
             $update->anggaran = $cek['anggaran'];
             if ($update->save()) {
                 return back()->with('success', 'Data berhasil di import');
@@ -105,7 +107,7 @@ class RealisasiController extends Controller
             'bulan' => 'required',
             'file' => 'required|mimes:csv,xls,xlsx',
         ]);
-        $getNamaSATBAG = Realisasi::where('id', $id)->first()->nama;
+        $getNamaSATBAG = Realisasi::where('id_bag', $id)->where('tahun', Carbon::now()->year)->first()->nama;
         $bulan = $req->bulan;
         $year = Carbon::now()->year;
         $file = $getNamaSATBAG . '-' . $bulan . '-' . $year . '.' . $req->file->getClientOriginalExtension();

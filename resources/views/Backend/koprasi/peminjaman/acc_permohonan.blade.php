@@ -60,7 +60,7 @@
                     <div class="row mb-3">
                         <label class="col-sm-2 col-form-label">Nominal </label>
                         <div class="col-sm-10">
-                            <input type="number" class="form-control" id="JumlahNominal" name="JumlahNominal" required autofocus>
+                            <input type="text" class="form-control" id="JumlahNominal" name="JumlahNominal" required autofocus>
                         </div>
                     </div>
                     <div class="row mb-3">
@@ -145,7 +145,8 @@
           alert("Silakan isi jumlah pinjaman  dan jumlah angsuran.");
           return;
         }else{
-        hitung(parseInt(JumlahNominal.value),parseInt(tenor.value)+tenorx);
+        let rawNumber = JumlahNominal.value.replace(/\./g, "");
+        hitung(parseInt(rawNumber),parseInt(tenor.value)+tenorx);
 
         }
 
@@ -181,6 +182,15 @@
         input.value="0";
         form.submit();
     }
+</script>
+<script>
+    $(document).ready(function () {
+        $("#JumlahNominal").on("keyup", function () {
+            let value = $(this).val().replace(/\D/g, "");
+            let formatted = value.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+            $(this).val(formatted);
+        });
+    });
 </script>
 
 @endsection

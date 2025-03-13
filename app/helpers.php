@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\PotonganTunkin;
 use App\Models\Angsuran;
 use App\Models\Pinjaman;
+use App\Models\Saldo;
+use App\Models\Mutasi;
+use App\Models\Anggota;
 
 function convertTime($dateString)
 {
@@ -715,6 +718,17 @@ if (! function_exists('setor')) {
             $pinjaman->status="done";
             $pinjaman->permohonan=false;
             $pinjaman->save();
+            }
+            $anggota = Anggota::where('nip', $nrp)->first();
+            $mutasi = Mutasi::create([
+                'status' => 'masuk',
+                'jumlah' => $jumlahAngsuran,
+                'keterangan' => 'Angsuran atas nama '.$anggota->nmpeg.' bulan '.$bulan.' sebesar '.$jumlahAngsuran,
+            ]);
+            if($mutasi){   
+                $saldo = Saldo::findOrFail(1);
+                $saldo->saldo += $jumlahAngsuran;
+                $saldo->save(); 
             }
         }else{
             return false;

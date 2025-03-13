@@ -286,6 +286,17 @@ class GajiController extends Controller
             return back()->with('error', 'Terjadi kesalahan pada saat update data');
         }
     }
+
+    public function hapus_by_bulan_tahun($bulan, $tahun) {
+        $hapus = Gaji::where('bulan', $bulan)
+            ->where('tahun', $tahun)
+            ->delete();
+        if ($hapus) {
+            return back()->with('success', 'Data berhasil dihapus');
+        } else {
+            return back()->with('error', 'Data gagal dihapus');
+        }
+    }
 }
 
 

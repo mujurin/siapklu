@@ -1,9 +1,65 @@
 @extends('Backend.Layouts.app')
 @section('title', 'Rekapitulasi Keuntungan Koprasi')
 @section('contents')
+@if(session('success'))
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        {{ session('success') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+@endif
+@if ($errors->any())
+    <div class="alert alert-danger">
+        <ul>
+            @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <div class="container-fluid">
-    <h4 class="fw-bold py-3 mb-4">Buku Kas Koperasi</h4>
+    <h4 class="fw-bold py-3 mb-4">Rekap Kas Koperasi</h4>
+</div>
+<div class="d-flex justify-content-end">
+    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#tambahModalMutasi"><i class="lni lni-plus"></i> Tambah Mutasi</button>
+
+    <!-- Modal -->
+<div class="modal fade" id="tambahModalMutasi" tabindex="-1" aria-labelledby="mutasiModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="mutasiModalLabel">Tambah Mutasi</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formMutasi" action="{{route('mutasi.store')}}" method="POST">
+                    @csrf
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-select" id="status" name="status" required>
+                            <option value="">Pilih Status</option>
+                            <option value="masuk">Kredit</option>
+                            <option value="keluar">Debit</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="jumlah" class="form-label">Jumlah</label>
+                        <input type="text" class="form-control" id="JumlahNominal" name="jumlah" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="keterangan" class="form-label">Keterangan</label>
+                        <textarea class="form-control" id="keterangan" name="keterangan" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-sm btn-success" form="formMutasi">Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
 </div>
 <div class="row mt-3">
     <div class="col-md-6">
@@ -11,9 +67,9 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-8">
-                        <b><h8>Saldo Kas Koperasi</h8></b>
+                        <b><h8>Kas Koperasi</h8></b>
                         <p class="text-start pt-2">
-                            <span class="fs-4 fw-bold">Rp. 10.000.000</span>
+                            <span class="fs-4 fw-bold">{{formatRupiah($saldo)}}</span>
                         </p>
                     </div>
                     <div class="col-md-4 d-flex align-items-center">
@@ -31,9 +87,10 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-8">
-                        <b><h8>Saldo Kas Koperasi</h8></b>
+                        <b><h8>Rekap Keuangan Koperasi</h8></b>
                         <p class="text-start pt-2">
-                            <span class="fs-4 fw-bold">Rp. 10.000.000</span>
+                            @php $total = $kreditBulanIni-$debitBulanIni; @endphp
+                            <span class="fs-4 fw-bold {{$total < 0 ? 'text-danger' : 'text-success'}}">{{formatRupiah($total)}}</span>
                         </p>
                     </div>
                     <div class="col-md-4 d-flex align-items-center">
@@ -53,27 +110,29 @@
             <div class="card-header">
                 <div class="d-flex align-items-center">
                     <h6 class="mb-0 text-uppercase">
-                        <strong>Kredit Koprasi</strong>
+                        <strong>Kredit Koperasi</strong>
                     </h6>
                 </div>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
                     <table id="example5" class="table  display expandable-table table-striped table-hover">
-                        <thead>
+                    <thead>
                             <tr>
                                 <th>No</th>
                                 <th>Tanggal</th>
                                 <th>Jumlah</th>
+                                <th>Keterangan</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach($dataDebit as $key => $value)
-                                <tr>
-                                    <td>{{ $loop->iteration }}</td>
-                                    <td>{{date_indo($value->created_at, 'datetime')}}</td>
-                                    <td>{{formatRupiah($value->jumTerima)}}</td>
-                                </tr>
+                            @foreach($dataKredit as $debit)
+                            <tr>
+                                <td>{{$loop->iteration}}</td>
+                                <td>{{date_indo($debit->created_at, 'datetime')}}</td>
+                                <td>{{formatRupiah($debit->jumlah)}}</td>
+                                <td>{{$debit->keterangan}}</td>
+                            </tr>
                             @endforeach
                         </tbody>
                     </table>
@@ -86,27 +145,29 @@
             <div class="card-header">
                 <div class="d-flex align-items-center">
                     <h6 class="mb-0 text-uppercase">
-                        <strong>Debit Koprasi</strong>
+                        <strong>Debit Koperasi</strong>
                     </h6>
                 </div>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
-                    <table id="example5" class="table  display expandable-table table-striped table-hover">
+                    <table id="examplex" class="table  display expandable-table table-striped table-hover">
                         <thead>
                             <tr>
                                 <th>No</th>
                                 <th>Tanggal</th>
                                 <th>Jumlah</th>
+                                <th>Keterangan</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach($dataDebit as $key => $value)
-                                <tr>
-                                    <td>{{ $loop->iteration }}</td>
-                                    <td>{{date_indo($value->created_at, 'datetime')}}</td>
-                                    <td>{{formatRupiah($value->jumTerima)}}</td>
-                                </tr>
+                            @foreach($dataDebit as $debit)
+                            <tr>
+                                <td>{{$loop->iteration}}</td>
+                                <td>{{date_indo($debit->created_at, 'datetime')}}</td>
+                                <td>{{formatRupiah($debit->jumlah)}}</td>
+                                <td>{{$debit->keterangan}}</td>
+                            </tr>
                             @endforeach
                         </tbody>
                     </table>
@@ -237,6 +298,18 @@
     </div>
 </div>
 <script src="https://unpkg.com/boxicons@2.1.4/dist/boxicons.js"></script>
+<script>
+    $(document).ready(function () {
+        $("#JumlahNominal").on("keyup", function () {
+            let value = $(this).val().replace(/\D/g, "");
+            let formatted = value.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+            $(this).val(formatted);
+        });
+        $('#examplex').DataTable({
+            "lengthChange": false,
+        });
+    });
+</script>
 <script>
     const ctx = document.getElementById('diagramPenjualan').getContext('2d');
     const myChart = new Chart(ctx, {

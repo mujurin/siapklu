@@ -54,7 +54,7 @@ class DashboardController extends Controller
         if ($isAdmin == 'admin' && $bagian == 0) {
             $semua = Realisasi::where('tahun', $year)->get();
         } else {
-            $semua = Realisasi::where('id', '!=', $bagian)->get();
+            $semua = Realisasi::where('id', '!=', $bagian)->where('tahun', $year)->get();
         }
         
         $labelRealisasi = array();

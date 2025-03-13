@@ -33,8 +33,12 @@ class RealisasiController extends Controller
 
     public function bagian_detail(Request $request)
     {
-        $data = Realisasi::with('kegiatan.kegiatanSub')
-            ->where('id', $request->id)
+        $year = Carbon::now()->year;
+        $data = Realisasi::with(['kegiatan' => function ($query) use ($year) {
+                $query->where('tahun', $year);
+            }, 'kegiatan.kegiatanSub'])
+            ->where('id_bag', $request->id)
+            ->where('tahun', $year)
             ->first();
 
         if (!empty($data)) {

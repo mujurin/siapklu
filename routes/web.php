@@ -57,6 +57,7 @@ Route::prefix('/')->group(function () {
         Route::get('/unduhgaji', [GajiController::class, 'unduh']);
         Route::post('/anggota/unduh/act', [GajiController::class, 'unduhact']);
         Route::post('/gaji/update_status/{bulan}', [GajiController::class, 'update_status'])->name('gaji.update_status');
+        Route::post('/gaji/hapus/{bulan}/{tahun}', [GajiController::class, 'hapus_by_bulan_tahun'])->name('gaji.hapus_by_bulan_tahun');
 
         //GAJI POT KAT
         Route::get('/potGaji', [GajiController::class, 'potGaji']);
@@ -133,6 +134,9 @@ Route::prefix('/')->group(function () {
 
         //LOGOUT
         Route::post('/authLogout', [AuthenticationController::class, 'authLogout']);
+
+        //REKAP
+        Route::post('/mutasi/store', [RekapController::class, 'storeMutasi'])->name('mutasi.store');
     });
 
 });

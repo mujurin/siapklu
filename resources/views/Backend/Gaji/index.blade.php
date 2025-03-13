@@ -73,15 +73,27 @@
                                 {{ $val->status }}
                             </span>
                             </td>
-                            <td>
+                            <td class="">
                                 @if($val->status == 'draft')
-                                <form action="{{ route('gaji.update_status', $val->bulan) }}" method="POST">
-                                    @csrf
-                                    <button class="btn btn-warning btn-sm" title="tampilkan di anggota"
-                                            onclick="return confirm('apakah anda yakin menampilkan gaji bulan ini di akun anggota?')" type="submit">
-                                            <i class="lni lni-upload"></i> 
-                                    </button>
-                                </form>
+                                    <div style="display: flex; gap: 10px;">
+                                        <!-- First Form - Show Data -->
+                                        <form action="{{ route('gaji.update_status', $val->bulan) }}" method="POST">
+                                            @csrf
+                                            <button class="btn btn-warning btn-sm" title="tampilkan di anggota"
+                                                    onclick="return confirm('apakah anda yakin menampilkan gaji bulan ini di akun anggota?')" type="submit">
+                                                    <i class="lni lni-upload" style="font-size: 10px; color: white"></i> 
+                                            </button>
+                                        </form>
+                                        
+                                        <!-- Second Form - Delete Data -->
+                                        <form action="{{ route('gaji.hapus_by_bulan_tahun', [$val->bulan, $val->tahun]) }}" method="POST">
+                                            @csrf
+                                            <button class="btn btn-danger btn-sm" title="hapus data"
+                                                    onclick="return confirm('apakah anda yakin menghapus gaji bulan {{date("F", mktime(0, 0, 0, $val->bulan, 1))}} tahun {{$val->tahun}}?')" type="submit">
+                                                    <i class="lni lni-trash" style="font-size: 10px;"></i> 
+                                            </button>
+                                        </form>
+                                    </div>
                                 @endif
                             </td>
                         </tr>

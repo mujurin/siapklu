@@ -31,7 +31,6 @@ class PotonganImport implements ToModel, WithHeadingRow, WithCalculatedFormulas
 
     public function model(array $row)
     {
-        
         $cekDataPotongan = Potongan::where('nip', $row['nrp'])
             ->where('bulan', $this->bulan)
             ->where('tahun', $this->tahun)
@@ -52,6 +51,10 @@ class PotonganImport implements ToModel, WithHeadingRow, WithCalculatedFormulas
                     'jenis_pot' => $this->jenis_pot,
                     'jumlah' => (int) $row['jumlah'],
                 ]);
+
+                if($this->jenis_pot == 'KOPERASI') {
+                    $simpanSetoran = setor($row['nrp'], (int) $row['jumlah'], $this->bulan);
+                }
             }
         }
     }

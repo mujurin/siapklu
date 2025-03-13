@@ -9,6 +9,8 @@ use App\Models\Barang;
 use App\Models\LogPinjaman;
 use App\Models\Pinjaman;
 use App\Models\TransaksiBarang;
+use App\Models\Saldo;
+use App\Models\Mutasi;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -42,21 +44,33 @@ class PinjamanController extends Controller
             'tenor' => 'required',
             'status' => 'required',
         ]);  
-        $data=Pinjaman::find($id);
+        $data=Pinjaman::with('anggota')->find($id);
+        $jumlahNominal=str_replace(".", "", $request->JumlahNominal);
         if($request->status=="1"){
-            $temp=$request->JumlahNominal+$request->JumlahNominal*0.01+cekSisaPinjaman($data);
+            $temp=$jumlahNominal+$jumlahNominal*0.01+cekSisaPinjaman($data);
             $data->status="process";
             $data->permohonan=false;
             $data->jumlahPinjaman=$temp;
             $data->tenor=$request->tenor+totalSisaSetoran($data);
             $data->kompensasi+=1;
-            $data->save();
+            if($data->save()){
+                $mutasi = Mutasi::create([
+                    'status' => 'keluar',
+                    'jumlah' => $jumlahNominal,
+                    'keterangan' => 'Pemberian pinjaman kepada '.$data->anggota->nmpeg.', Sebesar Rp. '.$jumlahNominal,
+                ]);
+                if($mutasi){
+                    $saldo = Saldo::findOrFail(1);
+                    $saldo->saldo -= $jumlahNominal;
+                    $saldo->save();
+                }
+            }
             
             $log=new LogPinjaman;
             $log->idPinjaman=$data->id;
             $log->tgl=Carbon::now();
             $log->jumPengajuan=$data->jumlahPermohonan;
-            $log->jumTerima=$request->JumlahNominal;
+            $log->jumTerima=$jumlahNominal;
             $log->jumAcc=$temp;
             $log->status="new";
             $log->save();
