@@ -15,49 +15,147 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class TunkinController extends Controller
 {
-    public function index()
+    // public function index()
+    // {
+    //     $month = Carbon::now()->format('n');
+    //     $yearNow = Carbon::now()->year;
+    //     $data = Tunkin::with('anggota')
+    //         ->where('bulan', $month)
+    //         ->orderBy('jumlah','desc')
+    //         ->get();
+
+    //     $ambilStatus = Tunkin::select('bulan', 'tahun', 'status')->where('tahun', $yearNow)->groupBy('bulan', 'tahun', 'status')->get();
+
+    //     $year = Carbon::now()->year;
+    //     $monthToWord = date('F', mktime(0, 0, 0, $month, 1));
+
+    //     $ambilBulanLast = PotonganTunkin::latest('id')->first();
+    //     $kirimBulan = ($ambilBulanLast == null ? 0 : $ambilBulanLast->bulan);
+    //     $cekBalance = DB::select(DB::raw("
+    //             SELECT g.nip, anggota.nmpeg, g.bulan, g.tahun, g.jumlah-p.jlhpot as total
+    //             FROM tunkin AS g
+    //             LEFT JOIN (
+    //                 SELECT
+    //                     SUM(jumlah) as jlhpot
+    //                     ,nip
+    //                 FROM potongan_tunkin
+    //                 WHERE bulan = '$kirimBulan'
+    //                 AND tahun = '$year'
+    //                 GROUP BY nip
+    //             ) AS p ON g.nip = p.nip
+    //             LEFT JOIN anggota ON g.nip = anggota.nip
+    //             WHERE g.bulan = '$kirimBulan'
+    //             AND g.tahun = '$year'
+    //             AND g.jumlah < p.jlhpot
+    //             GROUP BY g.bulan,p.jlhpot;
+    //         "));
+
+    //     return view('Backend.Tunkin.index', [
+    //         'data' => $data,
+    //         'currentMonth' => $month,
+    //         'monthToWord' => $monthToWord,
+    //         'currentYear' => $year,
+    //         'nowYear' => Carbon::now()->year,
+    //         'balance' => $cekBalance,
+    //         'statusTampil' => $ambilStatus,
+
+    //     ]);
+    // }
+
+    public function index(Request $request)
     {
-        $month = Carbon::now()->format('n');
-        $yearNow = Carbon::now()->year;
-        $data = Tunkin::with('anggota')
-            ->where('bulan', $month)
-            ->orderBy('jumlah','desc')
+        $now = Carbon::now();
+        $month = (int) $now->format('n');
+        $year = (int) $now->year;
+        $monthToWord = $now->translatedFormat('F');
+
+        // =====================================================
+        // 🔍 1️⃣ Query dasar Tunkin (pencarian + filter)
+        // =====================================================
+        $query = Tunkin::with(['anggota:id,nip,nmpeg'])
+            ->select('id', 'nip', 'jumlah', 'bulan', 'tahun', 'status')
+            ->orderByDesc('tahun')
+            ->orderByDesc('bulan')
+            ->orderByDesc('jumlah');
+
+        // 🔍 Filter pencarian berdasarkan nama atau NIP
+        if ($request->filled('q')) {
+            $search = $request->q;
+            $query->where(function ($q) use ($search) {
+                $q->where('nip', 'like', "%$search%")
+                    ->orWhereHas('anggota', function ($sub) use ($search) {
+                        $sub->where('nmpeg', 'like', "%$search%");
+                    });
+            });
+        }
+
+        // 📅 Filter bulan (jika dipilih)
+        if ($request->filled('bulan')) {
+            $query->where('bulan', $request->bulan);
+        }
+
+        // 📆 Filter tahun (jika dipilih)
+        if ($request->filled('tahun')) {
+            $query->where('tahun', $request->tahun);
+        }
+
+        // Pagination (25 per halaman) + simpan parameter pencarian
+        $data = $query->paginate(25)->appends($request->all());
+
+        // =====================================================
+        // 2️⃣ Status Tunkin per bulan
+        // =====================================================
+        $ambilStatus = Tunkin::select('bulan', 'status', 'tahun')
+            ->where('tahun', $year)
+            ->groupBy('bulan', 'status')
             ->get();
 
-        $ambilStatus = Tunkin::select('bulan', 'status')->where('tahun', $yearNow)->groupBy('bulan', 'status')->get();
-
-        $year = Carbon::now()->year;
-        $monthToWord = date('F', mktime(0, 0, 0, $month, 1));
-
+        // =====================================================
+        // 3️⃣ Ambil data potongan terakhir
+        // =====================================================
         $ambilBulanLast = PotonganTunkin::latest('id')->first();
-        $kirimBulan = ($ambilBulanLast == null ? 0 : $ambilBulanLast->bulan);
-        $cekBalance = DB::select(DB::raw("
-                SELECT g.nip, anggota.nmpeg, g.bulan, g.tahun, g.jumlah-p.jlhpot as total
-                FROM tunkin AS g
-                LEFT JOIN (
-                    SELECT
-                        SUM(jumlah) as jlhpot
-                        ,nip
-                    FROM potongan_tunkin
-                    WHERE bulan = '$kirimBulan'
-                    GROUP BY nip
-                ) AS p ON g.nip = p.nip
-                LEFT JOIN anggota ON g.nip = anggota.nip
-                WHERE g.bulan = '$kirimBulan'
-                AND g.tahun = '$year'
-                AND g.jumlah < p.jlhpot
-                GROUP BY g.bulan,p.jlhpot;
-            "));
+        $kirimBulan = $ambilBulanLast?->bulan ?? 0;
 
+        // =====================================================
+        // 4️⃣ Hitung balance (cek data tidak sesuai)
+        // =====================================================
+        $cekBalance = DB::table('tunkin AS g')
+            ->select(
+                'g.nip',
+                'anggota.nmpeg',
+                'g.bulan',
+                'g.tahun',
+                DB::raw('(g.jumlah - p.jlhpot) AS total')
+            )
+            ->leftJoinSub(
+                DB::table('potongan_tunkin')
+                    ->select('nip', DB::raw('SUM(jumlah) AS jlhpot'))
+                    ->where('bulan', $kirimBulan)
+                    ->where('tahun', $year)
+                    ->groupBy('nip'),
+                'p',
+                'g.nip',
+                '=',
+                'p.nip'
+            )
+            ->leftJoin('anggota', 'g.nip', '=', 'anggota.nip')
+            ->where('g.bulan', $kirimBulan)
+            ->where('g.tahun', $year)
+            ->whereColumn('g.jumlah', '<', 'p.jlhpot')
+            ->groupBy('g.nip', 'anggota.nmpeg', 'g.bulan', 'g.tahun', 'g.jumlah', 'p.jlhpot')
+            ->get();
+
+        // =====================================================
+        // 5️⃣ Return ke view
+        // =====================================================
         return view('Backend.Tunkin.index', [
-            'data' => $data,
-            'currentMonth' => $month,
-            'monthToWord' => $monthToWord,
-            'currentYear' => $year,
-            'nowYear' => Carbon::now()->year,
-            'balance' => $cekBalance,
-            'statusTampil' => $ambilStatus,
-
+            'data'          => $data,
+            'currentMonth'  => $month,
+            'monthToWord'   => $monthToWord,
+            'currentYear'   => $year,
+            'nowYear'       => $year,
+            'balance'       => $cekBalance,
+            'statusTampil'  => $ambilStatus,
         ]);
     }
 
@@ -111,8 +209,8 @@ class TunkinController extends Controller
     public function rincian($id, $bulan, $tahun)
     {
         $data = Tunkin::with('anggota.pangkat')
-            ->with(['potongan_tunkin' => function ($query) use($bulan) {
-                $query->where('bulan', $bulan);
+            ->with(['potongan_tunkin' => function ($query) use($bulan, $tahun) {
+                $query->where('bulan', $bulan)->where('tahun', $tahun);
             }])
             ->where('nip', $id)
             ->where('bulan', $bulan)
@@ -128,8 +226,8 @@ class TunkinController extends Controller
 
     public function cetak($id, $bulan, $tahun) {
         $tunkin = Tunkin::with('anggota.pangkat')
-            ->with(['potongan_tunkin' => function ($query) use($bulan) {
-                $query->where('bulan', $bulan);
+            ->with(['potongan_tunkin' => function ($query) use($bulan, $tahun) {
+                $query->where('bulan', $bulan)->where('tahun', $tahun);
             }])
             ->where('nip', $id)
             ->where('bulan', $bulan)
@@ -162,8 +260,8 @@ class TunkinController extends Controller
 
     public function balance($nip, $bulan, $tahun) {
         $data = Tunkin::with('anggota.pangkat')
-            ->with(['potongan_tunkin' => function ($query) use($bulan) {
-                $query->where('bulan', $bulan);
+            ->with(['potongan_tunkin' => function ($query) use($bulan, $tahun) {
+                $query->where('bulan', $bulan)->where('tahun', $tahun);
             }])
             ->where('nip', $nip)
             ->where('bulan', $bulan)
@@ -232,18 +330,13 @@ class TunkinController extends Controller
     public function unduhtunkinact(Request $request) {
         ini_set('max_execution_time', '300');
         ini_set("pcre.backtrack_limit", "5000000");
-        // $bulan = '';
-        // $cekPar = str_split($request->bulan);
-        // if ($cekPar[0] !== 1) {
-        //     $bulan = '0' . $cekPar[0];
-        // } else {
-        //     $bulan = $request->bulan;
-        // }
         $paramBulan = $request->bulan;
+        $paramTahun = $request->tahun;
         $semua = Tunkin::with('anggota.pangkat')
-            ->with(['potongan_tunkin' => function ($query) use ($paramBulan) {
-                $query->where('bulan', $paramBulan);
+            ->with(['potongan_tunkin' => function ($query) use ($paramBulan, $paramTahun) {
+                $query->where('bulan', $paramBulan)->where('tahun', $paramTahun);
             }])
+            ->has('anggota')
             ->where('bulan', $paramBulan)
             ->where('tahun', $request->tahun)
             ->orderBy('nip', 'asc')
@@ -282,6 +375,17 @@ class TunkinController extends Controller
             return back()->with('success', 'Data berhasil ditampilkan di semua anggota');
         } else {
             return back()->with('error', 'Terjadi kesalahan pada saat update data');
+        }
+    }
+
+    public function hapus_by_bulan_tahun($bulan, $tahun) {
+        $hapus = Tunkin::where('bulan', $bulan)
+            ->where('tahun', $tahun)
+            ->delete();
+        if ($hapus) {
+            return back()->with('success', 'Data berhasil dihapus');
+        } else {
+            return back()->with('error', 'Data gagal dihapus');
         }
     }
 }

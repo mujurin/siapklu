@@ -127,15 +127,28 @@
                             </span>
                             </td>
                             <td>
-                                @if($val->status == 'draft')
-                                <form action="{{ route('tunkin.update_status', $val->bulan) }}" method="POST">
-                                    @csrf
-                                    <button class="btn btn-warning btn-sm" title="tampilkan di anggota"
-                                            onclick="return confirm('apakah anda yakin menampilkan tunkin ini di akun anggota?')" type="submit">
-                                            <i class="lni lni-upload"></i> 
-                                    </button>
-                                </form>
-                                @endif
+                                {{-- Container untuk membuat form sejajar --}}
+                                <div style="display: flex; gap: 5px; align-items: center;">
+                                    @if($val->status == 'draft')
+                                        {{-- Form Pertama - Update Status --}}
+                                        <form action="{{ route('tunkin.update_status', $val->bulan) }}" method="POST" style="margin-bottom: 0;">
+                                            @csrf
+                                            <button class="btn btn-warning btn-sm" title="tampilkan di anggota"
+                                                    onclick="return confirm('apakah anda yakin menampilkan tunkin ini di akun anggota?')" type="submit">
+                                                <i class="lni lni-upload" style="font-size: 10px;"></i> 
+                                            </button>
+                                        </form>
+
+                                        {{-- Form Kedua - Hapus Data --}}
+                                        <form action="{{ route('tunkin.hapus_by_bulan_tahun', [$val->bulan, $val->tahun]) }}" method="POST" style="margin-bottom: 0;">
+                                            @csrf
+                                            <button class="btn btn-danger btn-sm" title="hapus data"
+                                                    onclick="return confirm('apakah anda yakin menghapus tunkin bulan {{date("F", mktime(0, 0, 0, $val->bulan, 1))}} tahun {{$val->tahun}}?')" type="submit">
+                                                <i class="lni lni-trash" style="font-size: 10px;"></i> 
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @endforeach
@@ -163,9 +176,52 @@
                 </div>
             </div>
             <div class="card-body">
+                <div class="card mb-4 border border-primary">
+                    <div class="card-body">
+                        <form method="GET" action="{{ route('tunkin.index') }}">
+                            <div class="row align-items-end">
+                                <div class="col-md-5">
+                                    <label class="form-label mb-1"><strong>Cari Nama / NRP :</strong></label>
+                                    <input type="text" name="q" value="{{ request('q') }}" class="form-control form-control-sm"
+                                        placeholder="Ketik nama atau NRP...">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label mb-1"><strong>Bulan :</strong></label>
+                                    <select name="bulan" class="form-select form-select-sm">
+                                        <option value="">-- Semua Bulan --</option>
+                                        @for ($month = 1; $month <= 12; $month++)
+                                            <option value="{{ $month }}" {{ request('bulan') == $month ? 'selected' : '' }}>
+                                                {{ \Carbon\Carbon::createFromDate(null, $month, 1)->format('F') }}
+                                            </option>
+                                        @endfor
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label mb-1"><strong>Tahun :</strong></label>
+                                    <select name="tahun" class="form-select form-select-sm">
+                                        <option value="">-- Semua --</option>
+                                        @for ($year = $nowYear; $year >= $nowYear - 2; $year--)
+                                            <option value="{{ $year }}" {{ request('tahun') == $year ? 'selected' : '' }}>
+                                                {{ $year }}
+                                            </option>
+                                        @endfor
+                                    </select>
+                                </div>
+                                <div class="col-md-2 d-flex gap-2">
+                                    <button type="submit" class="btn btn-sm btn-primary w-100">
+                                        <i class="bx bx-search"></i> Cari
+                                    </button>
+                                    <a href="{{ route('tunkin.index') }}" class="btn btn-sm btn-secondary w-100">
+                                        <i class="bx bx-reset"></i> Reset
+                                    </a>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
                 @if(count($data) > 0)
                     <div class="table-responsive ">
-                        <table id="example2" class="table table-hover" style="font-size: 9pt">
+                        <table id="" class="table table-hover" style="font-size: 9pt">
                             <thead>
                             <tr>
                                 <th>No</th>
@@ -201,6 +257,10 @@
                             @endforeach
                             </tbody>
                         </table>
+                        {{-- Tambahkan pagination di bawah tabel --}}
+                        <div class="mt-3">
+                            {{ $data->links('pagination::bootstrap-5') }}
+                        </div>
                     </div>
                 @else
                     <h5 class="text-red">Data Tunkin Bulan Ini Belum di Import</h5>

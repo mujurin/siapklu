@@ -23,10 +23,10 @@
             <div class="card">
                 <div class="card-header text-center">
                     <div class="col-md-12">
-                        <img src="{{ asset('guest') }}/tribrata.png" width="10%" alt="logo icon">
+                        <img src="{{ asset('guest') }}/tribrata.png" width="7%" alt="logo icon">
                     </div>
                     <div class="col-md-12">
-                        <h3 class="mb-0 ">POLRES LOMBOK UTARA</h3>
+                        <h4 class="mb-0 ">POLRES LOMBOK UTARA</h4>
                         <h4>KITIR GAJI</h4>
                         <p>Periode : Bulan {{ date("F", mktime(0, 0, 0, $bulan, 1))}} Tahun {{$tahun}}</p>
                     </div>

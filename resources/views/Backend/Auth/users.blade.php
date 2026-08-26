@@ -231,8 +231,8 @@
                                     <select class="form-select" id="single-select-clear-field1"
                                             data-placeholder="Pilih Rule" name="isAdmin" required>
                                         <option></option>
-                                        <option value="0" {{$val->isAdmin=='user' ? 'selected' : ''}} >User</option>
-                                        <option value="1" {{$val->isAdmin=='admin' ? 'selected' : '' }}>Admin</option>
+                                        <option value="user" {{$val->isAdmin=='user' ? 'selected' : ''}} >Operator</option>
+                                        <option value="admin" {{$val->isAdmin=='admin' ? 'selected' : '' }}>Admin</option>
                                     </select>
                                 </div>
                             </div>

@@ -26,7 +26,7 @@ class GajiController extends Controller
         $monthNow = Carbon::now()->month;
 
         if ($monthNow == 12) {
-            $ambilStatus = Gaji::select('tahun','bulan', 'status')->groupBy('tahun', 'bulan', 'status')->get();
+            $ambilStatus = Gaji::select('tahun','bulan', 'status')->where('tahun', $yearNow)->groupBy('tahun', 'bulan', 'status')->get();
         } else {
             $ambilStatus = Gaji::select('tahun', 'bulan', 'status')->where('tahun', $yearNow)->groupBy('tahun', 'bulan', 'status')->get();
         }
@@ -160,8 +160,8 @@ class GajiController extends Controller
             $Bulan = $bulan;
         }
         $gaji = Gaji::with('anggota.pangkat')
-            ->with(['potongan' => function ($query) use ($Bulan) {
-                $query->where('bulan', $Bulan);
+            ->with(['potongan' => function ($query) use ($Bulan, $tahun) {
+                $query->where('bulan', $Bulan)->where('tahun', $tahun);
             }])
             ->where('nip', $id)
             ->where('bulan', $bulan)
@@ -218,12 +218,14 @@ class GajiController extends Controller
         }
 
         $paramBulan = $request->bulan;
+        $paramTahun = $request->tahun;
         $semua = Gaji::with('anggota.pangkat')
-            ->with(['potongan' => function ($query) use ($paramBulan) {
-                $query->where('bulan', $paramBulan);
+            ->with(['potongan' => function ($query) use ($paramBulan, $paramTahun) {
+                $query->where('bulan', $paramBulan)->where('tahun', $paramTahun);
             }])
             ->where('bulan', $bulan)
             ->where('tahun', $request->tahun)
+            ->groupBY('nip')
             ->orderBy('nip', 'asc')
             ->get();
 

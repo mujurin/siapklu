@@ -53,7 +53,14 @@
                     <h6 class="mb-0 text-uppercase">
                         <strong>Data Berita / Pengumuman</strong>
                     </h6>
-                    <div class="ms-auto">
+                    <div class="ms-auto d-flex align-items-center" style="gap: 10px;">
+                        <form action="{{ route('blogs.laporanHarian') }}" target="_blank" method="GET"
+                            class="d-flex align-items-center mb-0" style="gap: 5px;">
+                            <input type="date" name="tanggal" class="form-control form-control-sm"
+                                value="{{ date('Y-m-d') }}" required>
+                            <button type="submit" class="btn btn-sm btn-success text-nowrap"><i
+                                    class="lni lni-download"></i> Laporan Harian</button>
+                        </form>
                         <div class="btn-group">
                             <a href="{{ route('blogs.create') }}" class="btn btn-sm btn-primary">Tambah <i
                                     class="lni lni-plus"></i>
@@ -67,48 +74,47 @@
                 <div class="table-responsive">
                     <table id="example2" class="table  display expandable-table table-striped table-hover">
                         <thead>
-                        <tr>
-                            <th>No</th>
-                            <!-- <th>Sumber</th> -->
-                            <th>Judul</th>
-                            <th>Tipe</th>
-                            <th>Tanggal</th>
-                            <th>Aksi</th>
-                        </tr>
+                            <tr>
+                                <th>No</th>
+                                <th>Sumber</th>
+                                <th>Judul</th>
+                                <th>Tipe</th>
+                                <th>Tanggal</th>
+                                <th>Aksi</th>
+                            </tr>
                         </thead>
                         <tbody>
-                        @foreach ($blogs as $blog )
-                            <tr>
-                                <td>{{ $loop->iteration }}</td>
-                                <!-- @if($bagian == '0')
-                                    <td>Admin Polres</td>
-                                @else
-                                    <td>{{$blog->bagian->nama}}</td>
-                                @endif -->
-                                <td>
-                                    <a href=" {{ route('blogs.show',$blog->slug)}}" style="text-decoration: none">
-                                        {{ limitStripTags($blog->title) }}
-                                    </a>
-                                </td>
-                                <td>{{$blog->type}}</td>
-                                <td>
-                                    {{ dateChange($blog->created_at)}}
-                                </td>
-                                <td>
-                                    <form action="{{ route('blogs.destroy', $blog->slug) }}" method="POST">
-                                        @method('delete')
-                                        @csrf
-                                        <a href="{{ route('blogs.edit', $blog->slug) }}"
-                                           class="btn btn-warning btn-sm" title="ubah"><i
-                                                class="lni lni-popup text-white"></i></a>
-                                        <button class="btn btn-danger btn-sm" title="hapus"
+                            @foreach ($blogs as $blog)
+                                <tr>
+                                    <td>{{ $loop->iteration }}</td>
+                                    @if($blog->id_bagian == '0' || empty($blog->bagian))
+                                        <td>Admin Polres</td>
+                                    @else
+                                        <td>{{$blog->bagian->name}}</td>
+                                    @endif
+                                    <td>
+                                        <a href=" {{ route('blogs.show', $blog->slug)}}" style="text-decoration: none">
+                                            {{ limitStripTags($blog->title) }}
+                                        </a>
+                                    </td>
+                                    <td>{{$blog->type}}</td>
+                                    <td>
+                                        {{ dateChange($blog->created_at)}}
+                                    </td>
+                                    <td>
+                                        <form action="{{ route('blogs.destroy', $blog->slug) }}" method="POST">
+                                            @method('delete')
+                                            @csrf
+                                            <a href="{{ route('blogs.edit', $blog->slug) }}" class="btn btn-warning btn-sm"
+                                                title="ubah"><i class="lni lni-popup text-white"></i></a>
+                                            <button class="btn btn-danger btn-sm" title="hapus"
                                                 onclick="return confirm('are you sure ?')" type="submit">
-                                            <i class="lni lni-trash"></i>
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                        @endforeach
+                                                <i class="lni lni-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @endforeach
                         </tbody>
                     </table>
                 </div>

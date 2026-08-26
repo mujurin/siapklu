@@ -28,10 +28,10 @@ class BlogController extends Controller
                 ->orderBy('id', 'desc')
                 ->limit(100)->get();
         } else {
-            $data = Blog::where('id_bagian', $bagian)
+            $data = Blog::with('bagian')->where('id_bagian', $bagian)
                 ->where('type', 'Berita')->orderBy('id', 'desc')->limit(100)->get();
         }
-        
+
         return view('Backend.blogs.Index', [
             'title' => 'Berita',
             'blogs' => $data,
@@ -44,9 +44,9 @@ class BlogController extends Controller
         $data = [];
         $bagian = Auth::user()->bagian;
         if ($bagian == 0) {
-            $data = Blog::where('type', 'Pengumuman')->orderBy('id', 'desc')->limit(100)->get();
+            $data = Blog::with('bagian')->where('type', 'Pengumuman')->orderBy('id', 'desc')->limit(100)->get();
         } else {
-            $data = Blog::where('id_bagian', $bagian)
+            $data = Blog::with('bagian')->where('id_bagian', $bagian)
                 ->where('type', 'Pengumuman')->orderBy('id', 'desc')->limit(100)->get();
         }
         return view('Backend.blogs.Index', [
@@ -109,7 +109,7 @@ class BlogController extends Controller
         $data = Blog::with('bagian')
             ->where('id', $id)
             ->first();
- 
+
         return view('Backend.blogs.showNews', [
             'title' => 'Detail Berita',
             'dataBlog' => $data,
@@ -208,5 +208,72 @@ class BlogController extends Controller
         return response()->json(['slug' => $slug]);
     }
 
+    public function downloadLaporanHarian(Request $request)
+    {
+        $tanggal = $request->tanggal ?? date('Y-m-d');
 
+        // Ambil data yang diupload pada tanggal tersebut
+        $blogs = Blog::with('bagian')->whereDate('created_at', $tanggal)->get();
+
+        $uploadCounts = [];
+        foreach ($blogs as $blog) {
+            $bagianName = $blog->id_bagian == '0' || empty($blog->bagian) ? 'ADMIN POLRES' : strtoupper(trim($blog->bagian->name));
+            if (!isset($uploadCounts[$bagianName])) {
+                $uploadCounts[$bagianName] = 0;
+            }
+            $uploadCounts[$bagianName]++;
+        }
+
+        // Define exact categories based on user's image
+        $categories = [
+            'BAG' => [
+                'BAG OPS',
+                'BAG LOG',
+                'BAG SDM',
+                'BAG REN'
+            ],
+            'SAt' => [
+                'SAT RESKRIM',
+                'SAT NARKOBA',
+                'SAT INTELKAM',
+                'SAT SAMAPTA',
+                'SAT BINMAS',
+                'SAT LANTAS',
+                'SAT TAHTI',
+                'SAT POLAIR'
+            ],
+            'SIE' => [
+                'SUI KEU',
+                'SI KEU',
+                'SI UM',
+                'SI WAS',
+                'SI PROPAM',
+                'SI TIK',
+                'SI HUMAS',
+                'SI KUM',
+                'SI DOKES',
+                'SPKT'
+            ],
+            'POLSEK2' => [
+                'POLSEK PEMENANG',
+                'POLSEK TANJUNG',
+                'POLSEK GANGGA',
+                'POLSEK KAYANGAN',
+                'POLSEK BAYAN',
+                'SUBSEKTOR GILI INDAH'
+            ]
+        ];
+
+        // Format tanggal bahasa indonesia
+        $tanggal_format = strtoupper(\Carbon\Carbon::parse($tanggal)->translatedFormat('j F Y'));
+
+        $pdf = \PDF::loadView('Backend.blogs.laporan_pdf', [
+            'tanggal' => $tanggal,
+            'tanggal_format' => $tanggal_format,
+            'categories' => $categories,
+            'uploadCounts' => $uploadCounts
+        ]);
+
+        return $pdf->stream('Laporan_Harian_SIAP_KLU_' . $tanggal . '.pdf');
+    }
 }

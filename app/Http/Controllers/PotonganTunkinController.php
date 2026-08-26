@@ -102,15 +102,16 @@ class PotonganTunkinController extends Controller
                 "));
                 
         $paramBulan = $request->bulan;
+        $paramTahun = $request->tahun;
         $semua = Tunkin::with('anggota.pangkat')
-            ->with(['potongan_tunkin' => function ($query) use ($paramBulan) {
-                $query->where('bulan', $paramBulan);
+            ->with(['potongan_tunkin' => function ($query) use ($paramBulan, $paramTahun) {
+                $query->where('bulan', $paramBulan)->where('tahun', $paramTahun);
             }])
             ->where('bulan', $paramBulan)
             ->where('tahun', $request->tahun)
             ->orderBy('nip', 'asc')
             ->get();
-              
+             
         $jenisPotongan = PotonganTunkin::select('jenis_pot')
                         ->where('bulan', $request->bulan)
                         ->where('tahun', $request->tahun)
@@ -123,29 +124,30 @@ class PotonganTunkinController extends Controller
             $potGroupingNama[] = $item->jenis_pot;
             $potGrouping[$item->jenis_pot] = 0;
         }
-        
+
         $dataGrouping = [];
         foreach($semua as $key => $item) {
-            if(count($item->potongan_tunkin) > 0) {
-                foreach($item->potongan_tunkin as $hut) {
-                    $dataGrouping[$item->anggota->nip.'/'.$item->anggota->nmpeg.'/'.$item->anggota->rekening.'/'.$item->jumlah][] = array(
+            // TAMBAHKAN PENGECEKAN INI
+            if ($item->anggota) { 
+                if(count($item->potongan_tunkin) > 0) {
+                    foreach($item->potongan_tunkin as $hut) {
+                        // Kode aman karena sudah dipastikan $item->anggota tidak null
+                        $dataGrouping[$item->anggota->nip.'/'.$item->anggota->nmpeg.'/'.$item->anggota->rekening.'/'.$item->jumlah][] = array(
                             'jenis_pot' => $hut->jenis_pot,
                             'jumlah' => (int)$hut->jumlah
                         );
+                    }
+                } else {
+                    foreach($potGroupingNama as $kos) {
+                        // Kode aman karena sudah dipastikan $item->anggota tidak null
+                        $dataGrouping[$item->anggota->nip.'/'.$item->anggota->nmpeg.'/'.$item->anggota->rekening.'/'.$item->jumlah][] = array(
+                            'jenis_pot' => $kos,
+                            'jumlah' => 0
+                        );
+                    }
                 }
-            } else {
-                foreach($potGroupingNama as $kos) {
-                    $dataGrouping[$item->anggota->nip.'/'.$item->anggota->nmpeg.'/'.$item->anggota->rekening.'/'.$item->jumlah][] = array(
-                        'jenis_pot' => $kos,
-                        'jumlah' => 0
-                    );
-                }
-               
             }
-            // $dataGrouping[$item->anggota->nip.'/'.$item->anggota->nmpeg.'/'.$item->anggota->rekening][] = array(
-            //     'jenis_pot' => $item->jenis_pot,
-            //     'jumlah' => (int)$item->jumlah
-            // );
+            // Jika $item->anggota null, item ini akan dilewati dan tidak menyebabkan error.
         }
         
         foreach($dataGrouping as $key => $item) {

@@ -11,11 +11,11 @@ class Blog extends Model
 {
     use HasFactory, Sluggable;
 
-    protected $guarded=['id'];
+    protected $guarded = ['id'];
 
     public function bagian()
     {
-        return $this->hasOne('App\Models\Realisasi', 'id', 'id_bagian');
+        return $this->belongsTo('App\Models\User', 'id_bagian', 'id');
     }
     public function getRouteKeyName()
     {

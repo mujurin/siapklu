@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Anggota;
 use App\Models\Gaji;
 use App\Models\Potongan;
+use App\Models\PotonganTunkin;
 use App\Models\Token;
 use App\Models\Tunkin;
 use Carbon\Carbon;
@@ -82,6 +83,33 @@ class AuthController extends Controller
         return response()->json($out);
     }
 
+    public function anggota()
+    {
+        $data = Anggota::with('pangkat')->get();
+
+        foreach ($data as $anggota) {
+            if (!empty($anggota->foto)) {
+                $anggota->foto = asset('storage/' . $anggota->foto);
+            }
+        }
+
+        if ($data->count() > 0) {
+            $out = [
+                "status" => true,
+                "pesan" => "Data anggota ditemukan",
+                "data" => $data,
+            ];
+        } else {
+            $out = [
+                "status" => false,
+                "pesan" => "Data anggota kosong",
+                "data" => [],
+            ];
+        }
+
+        return response()->json($out);
+    }
+
     public function group_by_tahun(Request $request) {
         $out = Gaji::select('tahun')->groupBy('tahun')->get();
         return response()->json($out);
@@ -143,6 +171,7 @@ class AuthController extends Controller
                             ,nip
                         FROM potongan_tunkin
                         WHERE bulan = '$bulan'
+                        AND tahun = '$year'
                         GROUP BY nip
                     ) AS p ON g.nip = p.nip
                     WHERE g.nip = '$nrp'
@@ -217,6 +246,9 @@ class AuthController extends Controller
             $bulan = $request->bulan;
             $tahun = $request->tahun;
             $data = Gaji::with('anggota.pangkat')
+                ->with(['potongan' => function ($query) use ($bulan, $tahun) {
+                    $query->where('bulan', $bulan)->where('tahun', $tahun);
+                }])
                 ->where('nip', $nrp)
                 ->where('bulan', $bulan)
                 ->where('tahun', $tahun)
@@ -318,9 +350,10 @@ class AuthController extends Controller
         } else {
             $bulan = $request->bulan;
         }
+        $tahun = $request->tahun;
         $anggota = Anggota::with('pangkat')->where('nip', $request->nrp)->first();
-        $data = Tunkin::with(['potongan_tunkin' => function ($query) use ($bulan) {
-            $query->where('bulan', $bulan);
+        $data = Tunkin::with(['potongan_tunkin' => function ($query) use ($bulan, $tahun) {
+            $query->where('bulan', $bulan)->where('tahun', $tahun);
         }])
         ->where('nip', $request->nrp)
         ->where('bulan', $bulan)
@@ -376,6 +409,97 @@ class AuthController extends Controller
             ];
         }
         return response()->json($out);
+    }
+
+    public function gaji_tunkin_3bulan(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'nrp' => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'pesan' => 'Terjadi kesalahan parameter',
+                'data' => $validator->messages()->first(),
+            ]);
+        }
+
+        $nrp = $request->nrp;
+        $months = [];
+        $date = Carbon::now();
+        for ($i = 0; $i < 3; $i++) {
+            $months[] = [
+                'bulan' => $date->format('m'),
+                'bulan_int' => (int) $date->format('n'),
+                'tahun' => (int) $date->format('Y'),
+            ];
+            $date->subMonth();
+        }
+
+        $months = array_reverse($months);
+        $result = [];
+
+        foreach ($months as $item) {
+            $bulan = $item['bulan'];
+            $bulanInt = $item['bulan_int'];
+            $tahun = $item['tahun'];
+
+            $gaji = Gaji::where('nip', $nrp)
+                ->where('tahun', $tahun)
+                ->where(function ($query) use ($bulan, $bulanInt) {
+                    $query->where('bulan', $bulan)->orWhere('bulan', $bulanInt);
+                })
+                ->where('status', 'tampil')
+                ->first();
+
+            $gajiBersih = null;
+            if (!empty($gaji)) {
+                $gajipokok = $gaji->gjpokok + $gaji->tjistri + $gaji->tjanak + $gaji->tlauk + $gaji->tjupns + $gaji->tjberas + $gaji->pembul + $gaji->tbabin + $gaji->tsandi + $gaji->tjstruk + $gaji->tjpph + $gaji->tpolwan;
+                $potwajib = $gaji->iwp + $gaji->potswrum + $gaji->bpjs + $gaji->potpph;
+                $potlain = Potongan::where('nip', $nrp)
+                    ->where('tahun', $tahun)
+                    ->where(function ($query) use ($bulan, $bulanInt) {
+                        $query->where('bulan', $bulan)->orWhere('bulan', $bulanInt);
+                    })
+                    ->sum('jumlah');
+
+                $gajiBersih = $gajipokok - $potwajib - $potlain;
+            }
+
+            $tunkin = Tunkin::with(['potongan_tunkin' => function ($query) use ($bulanInt, $tahun) {
+                    $query->where('bulan', $bulanInt)->where('tahun', $tahun);
+                }])
+                ->where('nip', $nrp)
+                ->where('tahun', $tahun)
+                ->where(function ($query) use ($bulan, $bulanInt) {
+                    $query->where('bulan', $bulan)->orWhere('bulan', $bulanInt);
+                })
+                ->where('status', 'tampil')
+                ->first();
+
+            $tunkinBersih = null;
+            if (!empty($tunkin)) {
+                $potlainT = 0;
+                foreach ($tunkin->potongan_tunkin as $item) {
+                    $potlainT += $item->jumlah;
+                }
+                $tunkinBersih = $tunkin->jumlah - $potlainT;
+            }
+
+            $result[] = [
+                'bulan' => $bulan,
+                'tahun' => $tahun,
+                'gaji_pokok_bersih' => $gajiBersih,
+                'tunkin_bersih' => $tunkinBersih,
+            ];
+        }
+
+        return response()->json([
+            'status' => true,
+            'pesan' => 'Data gaji pokok bersih dan tunkin bersih 3 bulan terakhir',
+            'data' => $result,
+        ]);
     }
 
     public function updatePassword(Request $request)
@@ -449,6 +573,106 @@ class AuthController extends Controller
             }
         }
         return response()->json($out);
+    }
+
+    public function simpanan_wajib(Request $request)
+    {
+        $query = DB::table('potongan')
+            ->select('nip', 'bulan', 'tahun', DB::raw('SUM(jumlah) as jumlah'))
+            ->where('jenis_pot', 'KOPERASI')
+            ->groupBy('nip', 'tahun', 'bulan')
+            ->orderBy('nip')
+            ->orderBy('tahun')
+            ->orderBy('bulan');
+
+        if ($request->has('nrp') && !empty($request->nrp)) {
+            $query->where('nip', $request->nrp);
+        }
+
+        $rows = $query->get();
+
+        $grouped = [];
+        foreach ($rows as $row) {
+            if (!isset($grouped[$row->nip])) {
+                $angg = Anggota::where('nip', $row->nip)->first();
+                $grouped[$row->nip] = [
+                    'nrp' => $row->nip,
+                    'nama' => $angg ? $angg->nmpeg : null,
+                    'simpanan_wajib' => [],
+                ];
+            }
+
+            $grouped[$row->nip]['simpanan_wajib'][] = [
+                'bulan' => $row->bulan,
+                'tahun' => $row->tahun,
+                'jumlah' => $row->jumlah,
+            ];
+        }
+
+        $data = array_values($grouped);
+
+        $out = [
+            'status' => true,
+            'pesan' => 'Data simpanan_wajib KOPERASI grouped by nrp',
+            'data' => $data,
+        ];
+
+        return response()->json($out);
+    }
+    
+    public function getAnggotaAktif(Request $request)
+    {
+        try {
+            // 1. Ambil secara eksplisit 3 periode bulan dari bulan saat ini ke belakang
+            // Contoh jika sekarang 2026-07 -> Acuannya: ["2026-07", "2026-06", "2026-05"]
+            $periodeTerbaru = collect([
+                now()->format('Y-m'),                  // Bulan ini (cth: 2026-07)
+                now()->subMonth(1)->format('Y-m'),     // 1 bulan lalu (cth: 2026-06)
+                now()->subMonth(2)->format('Y-m'),     // 2 bulan lalu (cth: 2026-05)
+            ]);
+
+            // 2. Query data anggota berdasarkan 3 periode acuan tersebut
+            $dataAnggota = DB::table('anggota as a')
+                ->select(
+                    'a.id',
+                    'a.nip',
+                    'a.nmpeg',
+                    'pkt.pangkat',
+                    DB::raw("COUNT(DISTINCT CONCAT(g.tahun, '-', LPAD(g.bulan, 2, '0'))) as total_bulan_terpenuhi")
+                )
+                ->join('gaji as g', DB::raw('TRIM(a.nip)'), '=', DB::raw('TRIM(g.nip)'))
+                ->leftJoin('pangkat as pkt', 'a.kdgol', '=', 'pkt.kdgol')
+                // Filter hanya mengambil data gaji yang sesuai 3 periode di atas
+                ->whereIn(DB::raw("CONCAT(g.tahun, '-', LPAD(g.bulan, 2, '0'))"), $periodeTerbaru)
+                ->groupBy(
+                    'a.id',
+                    'a.nip',
+                    'a.nmpeg',
+                    'a.kdgol',
+                    'pkt.pangkat',
+                    'a.npwp',
+                    'a.nmrek',
+                    'a.nm_bank',
+                    'a.rekening'
+                )
+                ->having('total_bulan_terpenuhi', '=', 3)
+                ->get();
+
+            // 3. Return response JSON
+            return response()->json([
+                'status'               => 'success',
+                'message'              => 'Data anggota aktif 3 bulan terakhir berhasil diambil',
+                'periode_acuan'        => $periodeTerbaru,
+                'total_anggota_aktif'  => $dataAnggota->count(),
+                'data'                 => $dataAnggota
+            ], 200);
+
+        } catch (Exception $e) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Gagal mengambil data anggota aktif: ' . $e->getMessage()
+            ], 500);
+        }
     }
 
 }
